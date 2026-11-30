@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 
-const FOCUSABLE_SELECTOR = 
+const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 export default function Dialog({ title, onClose, children, footer }) {
@@ -11,34 +11,16 @@ export default function Dialog({ title, onClose, children, footer }) {
     const panel = panelRef.current
 
     const focusables = panel ? Array.from(panel.querySelectorAll(FOCUSABLE_SELECTOR)) : []
-      if (focusables.length > 0) {
-        focusables[0].focus()
-      } else if (panel) {
-        panel.focus()
-      }
-    function onKey(event) {
-      if (event.key === 'Escape') {onClose(); return}
-
-      if (event.key !== 'Tab' || !panel) return
-
-      const currentFocusables = Array.from(panel.querySelectorAll(FOCUSABLE_SELECTOR))
-      if (currentFocusables.length === 0) {
-        event.preventDefault();
-        return
-      }
-
-      const first = currentFocusables[0]
-      const last = currentFocusables[currentFocusables.length - 1]
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
+    if (focusables.length > 0) {
+      focusables[0].focus()
+    } else if (panel) {
+      panel.focus()
     }
-     
+
+    function onKey(event) {
+      if (event.key === 'Escape') onClose()
+    }
+
     document.addEventListener('keydown', onKey)
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -52,7 +34,7 @@ export default function Dialog({ title, onClose, children, footer }) {
   }, [onClose])
 
   return (
-    <div className="dialog-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="dialog-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="dialog" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={panelRef}>
         <div className="dialog__head">
           <h3 className="dialog__title">{title}</h3>
