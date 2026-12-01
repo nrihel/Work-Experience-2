@@ -27,7 +27,14 @@ export default function Dialog({ title, onClose, children, footer }) {
   }, [])
 
   return (
-    <div className="dialog-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="dialog-backdrop"
+      onMouseDown={(event) => {
+        if (event.target !== event.currentTarget) return
+        event.preventDefault()
+        onClose()
+      }}
+    >
       <div className="dialog" role="dialog" aria-modal="true" aria-label={title}>
         <div className="dialog__head">
           <h3 className="dialog__title">{title}</h3>
