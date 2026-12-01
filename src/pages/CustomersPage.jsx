@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import _ from 'lodash'
 import Badge from '../components/Badge'
@@ -19,10 +19,41 @@ const SORTERS = {
 }
 
 export default function CustomersPage() {
-  const { api, customers: rows, customersLoading: loading, customersError: error, onCustomerSaved } = useOutletContext()
+  const { api } = useOutletContext()
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [status, setStatus] = useState('all')
   const [sortKey, setSortKey] = useState('company')
   const [editing, setEditing] = useState(null)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadCustomers() {
+      setLoading(true)
+      setError(null)
+      try {
+        const data = await api.get('/api/customers')
+        if (active) setRows(data)
+      } catch (err) {
+        if (active) setError(err.message)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadCustomers()
+    return () => {
+      active = false
+    }
+  }, [api])
+
+  function handleCustomerSaved(updatedCustomer) {
+    setRows((currentRows) =>
+      currentRows.map((row) => (row.id === updatedCustomer.id ? updatedCustomer : row))
+    )
+  }
 
   const visible = useMemo(
     () => rows.filter((row) => status === 'all' || row.status === status).sort(SORTERS[sortKey]),
@@ -102,7 +133,7 @@ export default function CustomersPage() {
         <PlanEditorDialog
           customer={editing}
           api={api}
-          onSaved={onCustomerSaved}
+          onSaved={handleCustomerSaved}
           onClose={() => setEditing(null)}
         />
       )}
