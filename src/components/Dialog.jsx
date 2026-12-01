@@ -1,32 +1,44 @@
 import React, { useEffect, useRef } from 'react'
 
 export default function Dialog({ title, onClose, children, footer }) {
-  const panelRef = useRef(null)
+  const closeBtnRef = useRef(null)
+  const onCloseRef = useRef(onClose)
 
   useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose]);
+
+  useEffect(() => {
+    const previouslyFocused = document.activeElement
+    closeBtnRef.current?.focus();
+
     function onKey(event) {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') onCloseRef.current();
     }
+
     document.addEventListener('keydown', onKey)
-    const previous = document.body.style.overflow
+    const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = previous
+      document.body.style.overflow = previousOverflow
+      previouslyFocused?.focus?.()
     }
-  }, [onClose])
-
-  useEffect(() => {
-    const first = panelRef.current && panelRef.current.querySelector('input, select, button')
-    if (first) first.focus()
   }, [])
 
   return (
-    <div className="dialog-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dialog" role="dialog" aria-modal="true" aria-label={title} ref={panelRef}>
+    <div
+      className="dialog-backdrop"
+      onMouseDown={(event) => {
+        if (event.target !== event.currentTarget) return
+        event.preventDefault()
+        onClose()
+      }}
+    >
+      <div className="dialog" role="dialog" aria-modal="true" aria-label={title}>
         <div className="dialog__head">
           <h3 className="dialog__title">{title}</h3>
-          <button type="button" className="dialog__close" onClick={onClose} aria-label="Close">
+          <button ref={closeBtnRef} type="button" className="dialog__close" onClick={onClose} aria-label="Close">
             ×
           </button>
         </div>
