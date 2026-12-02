@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import client from '../api'
 import Sidebar from './Sidebar'
@@ -26,12 +26,17 @@ export default function DashboardLayout() {
   const [collapsed, setCollapsed] = useState(false)
 
   // Small wrapper so pages don't have to know which account is selected.
-  const api = {
-    get: (path) => client.get(withAccount(path, account)),
-    patch: (path, body) => client.patch(path, body),
-  }
+  const api = useMemo(
+    () => ({
+      get: (path) => client.get(withAccount(path, account)),
+      patch: (path, body) => client.patch(path, body),
+    }),
+    [account]
+  )
 
   useEffect(() => {
+    if (me) return undefined
+
     let cancelled = false
     api.get('/api/me').then((user) => {
       if (!cancelled) setMe(user)
@@ -39,7 +44,7 @@ export default function DashboardLayout() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [api, me])
 
   // The sidebar owns the active item so the highlight moves straight away;
   // the URL follows. Deep links and the back button go the other way.
@@ -56,6 +61,8 @@ export default function DashboardLayout() {
       setActiveItem(current)
     }
   }, [location.pathname])
+
+  const outletContext = useMemo(() => ({ api, account, me }), [api, account, me])
 
   const accounts = me ? me.accounts : []
 
@@ -76,7 +83,7 @@ export default function DashboardLayout() {
           onChangeAccount={setAccount}
         />
         <main className="content">
-          <Outlet context={{ api, account, me }} />
+          <Outlet context={outletContext} />
         </main>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import _ from 'lodash'
 import Badge from '../components/Badge'
@@ -27,26 +27,38 @@ export default function CustomersPage() {
   const [sortKey, setSortKey] = useState('company')
   const [editing, setEditing] = useState(null)
 
-  async function load() {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get('/api/customers')
-      setRows(data)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
-    load()
+    let active = true
+
+    async function loadCustomers() {
+      setLoading(true)
+      setError(null)
+      try {
+        const data = await api.get('/api/customers')
+        if (active) setRows(data)
+      } catch (err) {
+        if (active) setError(err.message)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadCustomers()
+    return () => {
+      active = false
+    }
   }, [api])
 
-  const visible = rows
-    .filter((row) => status === 'all' || row.status === status)
-    .sort(SORTERS[sortKey])
+  function handleCustomerSaved(updatedCustomer) {
+    setRows((currentRows) =>
+      currentRows.map((row) => (row.id === updatedCustomer.id ? updatedCustomer : row))
+    )
+  }
+
+  const visible = useMemo(
+    () => rows.filter((row) => status === 'all' || row.status === status).sort(SORTERS[sortKey]),
+    [rows, status, sortKey]
+  )
 
   return (
     <div className="page">
@@ -117,7 +129,14 @@ export default function CustomersPage() {
         )}
       </div>
 
-      {editing && <PlanEditorDialog customer={editing} api={api} onClose={() => setEditing(null)} />}
+      {editing && (
+        <PlanEditorDialog
+          customer={editing}
+          api={api}
+          onSaved={handleCustomerSaved}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }
