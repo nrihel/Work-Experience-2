@@ -1,4 +1,3 @@
-import moment from 'moment-timezone'
 
 const LOCALE = 'en-GB'
 
