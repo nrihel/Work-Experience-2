@@ -1,21 +1,25 @@
 import React, { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
+import { TableSkeleton } from '../components/Skeleton'
 import ActivityFeed from './activity/ActivityFeed'
 import { EVENT_TYPES } from './activity/eventTypes'
 import { formatNumber } from '../utils/format'
+
+const SEARCH_DELAY_MS = 250
 
 export default function ActivityPage() {
   const { api, account } = useOutletContext()
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useState('')
+  const [appliedQuery, setAppliedQuery] = useState('')
   const [type, setType] = useState('all')
   const [density, setDensity] = useState('comfortable')
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    console.count('Activity API requests')
     api.get('/api/activity').then((data) => {
       if (cancelled) return
       setEvents(data)
@@ -25,6 +29,27 @@ export default function ActivityPage() {
       cancelled = true
     }
   }, [account])
+
+  useEffect(() => {
+    const timer = setTimeout(() => setAppliedQuery(query), SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [query])
+
+  const needle = appliedQuery.trim().toLowerCase()
+  const filtered = events.filter((event) => {
+    if (type !== 'all' && event.type !== type) return false
+    if (!needle) return true
+
+    return (
+      event.message.toLowerCase().includes(needle) ||
+      event.actor.toLowerCase().includes(needle) ||
+      event.target.toLowerCase().includes(needle)
+    )
+  })
+
+  useEffect(() => {
+    console.log('Events', filtered.length)
+  }, [filtered])
 
   const countsByType = {}
   for (const event of events) {
@@ -66,15 +91,39 @@ export default function ActivityPage() {
         ))}
       </div>
 
-      <ActivityFeed
-        events={events}
-        compact={density === 'compact'}
-        total={events.length}
-        loading={loading}
-        type={type}
-        onTypeChange={setType}
-        eventTypes={EVENT_TYPES}
-      />
+      <div className="filters">
+        <input
+          type="search"
+          className="input input--search"
+          placeholder="Search by person, customer or message"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search activity"
+        />
+        <div className="chips">
+          <button type="button" className={`chip ${type === 'all' ? 'is-active' : ''}`} onClick={() => setType('all')}>
+            All
+          </button>
+          {EVENT_TYPES.map((entry) => (
+            <button
+              type="button"
+              key={entry.type}
+              className={`chip ${type === entry.type ? 'is-active' : ''}`}
+              onClick={() => setType(entry.type)}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="card">
+        {loading ? (
+          <TableSkeleton rows={12} columns={3} />
+        ) : (
+          <ActivityFeed events={filtered} compact={density === 'compact'} total={events.length} />
+        )}
+      </div>
     </div>
   )
 }
