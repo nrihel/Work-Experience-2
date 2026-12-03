@@ -2,7 +2,7 @@ import React from 'react'
 import EventRow from './EventRow'
 import EmptyState from '../../components/EmptyState'
 
-export default function ActivityFeed({ events, compact, total }) {
+function ActivityFeed({ events, compact, total }) {
   if (events.length === 0) {
     return <EmptyState title="No matching events" body={`Nothing in the last ${total} events matches your filters.`} />
   }
@@ -20,3 +20,5 @@ export default function ActivityFeed({ events, compact, total }) {
     </div>
   )
 }
+
+export default ActivityFeed
