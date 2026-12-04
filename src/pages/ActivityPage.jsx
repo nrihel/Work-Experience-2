@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import moment from 'moment'
 import PageHeader from '../components/PageHeader'
 import { TableSkeleton } from '../components/Skeleton'
 import ActivityFeed from './activity/ActivityFeed'
@@ -13,9 +12,6 @@ export default function ActivityPage() {
   const { api, account } = useOutletContext()
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
-  const [query, setQuery] = useState('')
-  const [appliedQuery, setAppliedQuery] = useState('')
-  const [type, setType] = useState('all')
   const [density, setDensity] = useState('comfortable')
 
   useEffect(() => {
@@ -30,23 +26,6 @@ export default function ActivityPage() {
       cancelled = true
     }
   }, [account])
-
-  // Apply the search a beat after the last keystroke rather than on every one.
-  useEffect(() => {
-    const timer = setTimeout(() => setAppliedQuery(query), SEARCH_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [query])
-
-  const needle = appliedQuery.trim().toLowerCase()
-  const filtered = events.filter((event) => {
-    if (type !== 'all' && event.type !== type) return false
-    if (!needle) return true
-    return (
-      event.message.toLowerCase().includes(needle) ||
-      event.actor.toLowerCase().includes(needle) ||
-      event.target.toLowerCase().includes(needle)
-    )
-  })
 
   const countsByType = {}
   for (const event of events) {
@@ -88,6 +67,37 @@ export default function ActivityPage() {
         ))}
       </div>
 
+      <ActivityResults events={events} loading={loading} compact={density === 'compact'} />
+    </div>
+  )
+}
+
+function ActivityResults({ events, loading, compact }) {
+  const [query, setQuery] = useState('')
+  const [appliedQuery, setAppliedQuery] = useState('')
+  const [type, setType] = useState('all')
+
+  useEffect(() => {
+    const timer = setTimeout(() => setAppliedQuery(query), SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [query])
+
+  const filtered = useMemo(() => {
+    const needle = appliedQuery.trim().toLowerCase()
+    return events.filter((event) => {
+      if (type !== 'all' && event.type !== type) return false
+      if (!needle) return true
+
+      return (
+        event.message.toLowerCase().includes(needle) ||
+        event.actor.toLowerCase().includes(needle) ||
+        event.target.toLowerCase().includes(needle)
+      )
+    })
+  }, [appliedQuery, events, type])
+
+  return (
+    <>
       <div className="filters">
         <input
           type="search"
@@ -118,9 +128,9 @@ export default function ActivityPage() {
         {loading ? (
           <TableSkeleton rows={12} columns={3} />
         ) : (
-          <ActivityFeed events={filtered} compact={density === 'compact'} total={events.length} />
+          <ActivityFeed events={filtered} compact={compact} total={events.length} />
         )}
       </div>
-    </div>
+    </>
   )
 }
